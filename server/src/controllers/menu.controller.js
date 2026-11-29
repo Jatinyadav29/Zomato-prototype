@@ -1,5 +1,15 @@
 const Restaurant = require("../models/restaurant.model");
 const MenuItem = require("../models/menuItem.model");
+<<<<<<< HEAD
+=======
+const findOwnedRestaurant = require("../utils/ownership");
+const clearCache = require("../utils/clearCache");
+
+// Clears every cached menu page (all filters) of one restaurant
+function clearMenuCache(restaurantId) {
+  return clearCache(`cache:/api/restaurants/${restaurantId}/menu*`);
+}
+>>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
 
 // GET /api/restaurants/:id/menu?category=Starters&isVeg=true
 async function getMenu(req, res) {
@@ -40,6 +50,7 @@ async function createMenuItem(req, res) {
     isAvailable,
   });
 
+  await clearMenuCache(restaurant._id);
   res.status(201).json({ menuItem });
 }
 
@@ -63,6 +74,7 @@ async function updateMenuItem(req, res) {
   }
 
   await menuItem.save();
+  await clearMenuCache(restaurant._id);
   res.json({ menuItem });
 }
 
@@ -78,6 +90,7 @@ async function deleteMenuItem(req, res) {
     return res.status(404).json({ message: "Menu item not found" });
   }
 
+  await clearMenuCache(restaurant._id);
   res.json({ message: "Menu item deleted" });
 }
 

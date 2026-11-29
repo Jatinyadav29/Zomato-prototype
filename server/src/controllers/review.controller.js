@@ -2,6 +2,7 @@ const Review = require("../models/review.model");
 const Order = require("../models/order.model");
 const Restaurant = require("../models/restaurant.model");
 const getPagination = require("../utils/pagination");
+const clearCache = require("../utils/clearCache");
 
 // POST /api/reviews  (customer)
 // Body: { orderId, rating, comment }
@@ -40,6 +41,10 @@ async function createReview(req, res) {
     comment,
   });
 
+  await clearCache([
+    `cache:/api/restaurants/${order.restaurant}/reviews*`,
+    `cache:/api/analytics/restaurants/${order.restaurant}/ratings*`,
+  ]);
   res.status(201).json({ review });
 }
 

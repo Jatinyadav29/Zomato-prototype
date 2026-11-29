@@ -1,7 +1,21 @@
 const Restaurant = require("../models/restaurant.model");
 const MenuItem = require("../models/menuItem.model");
 const getPagination = require("../utils/pagination");
+<<<<<<< HEAD
 const Order = require("../models/order.model");
+=======
+const findOwnedRestaurant = require("../utils/ownership");
+const orderModel = require("../models/order.model");
+const { response } = require("express");
+const mongoose = require("mongoose");
+const clearCache = require("../utils/clearCache");
+
+// Restaurant writes are rare, so we just clear every cached /api/restaurants
+// response: listings, search, nearby, top performers, menus and details.
+function clearRestaurantCache() {
+  return clearCache("cache:/api/restaurants*");
+}
+>>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
 
 // Turns lng/lat from the request body into a GeoJSON point (or null if invalid)
 function buildLocation(lng, lat) {
@@ -82,6 +96,7 @@ async function createRestaurant(req, res) {
     isOpen,
   });
 
+  await clearRestaurantCache();
   res.status(201).json({ restaurant });
 }
 
@@ -108,6 +123,7 @@ async function updateRestaurant(req, res) {
   }
 
   await restaurant.save();
+  await clearRestaurantCache();
   res.json({ restaurant });
 }
 
@@ -121,6 +137,8 @@ async function deleteRestaurant(req, res) {
   await restaurant.deleteOne();
   await MenuItem.deleteMany({ restaurant: restaurant._id });
 
+  await clearRestaurantCache();
+  await clearCache(`cache:/api/analytics/restaurants/${restaurant._id}/*`);
   res.json({ message: "Restaurant deleted" });
 }
 

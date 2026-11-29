@@ -3,6 +3,7 @@ const Restaurant = require("../models/restaurant.model");
 const MenuItem = require("../models/menuItem.model");
 const getPagination = require("../utils/pagination");
 const findOwnedRestaurant = require("../utils/ownership");
+const clearCache = require("../utils/clearCache");
 
 const PAYMENT_METHODS = ["upi", "card", "cod"];
 const MAX_ORDER_LINES = 50;
@@ -14,6 +15,17 @@ const NEXT_STATUSES = {
   delivered: [],
   cancelled: [],
 };
+
+// Orders change the revenue / top customers / analytics of one restaurant.
+// Platform-wide rankings (top performers, platform analytics) are left to
+// expire on their own TTL, one order barely moves them.
+function clearOrderCache(restaurantId) {
+  return clearCache([
+    `cache:/api/restaurants/${restaurantId}/revenue*`,
+    `cache:/api/restaurants/${restaurantId}/top-customers*`,
+    `cache:/api/analytics/restaurants/${restaurantId}/*`,
+  ]);
+}
 
 // POST /api/orders  (customer)
 // Body: { restaurantId, paymentMethod, items: [{ menuItemId, quantity }] }
@@ -79,6 +91,7 @@ async function createOrder(req, res) {
     status: "placed",
   });
 
+  await clearOrderCache(restaurant._id);
   res.status(201).json({ order });
 }
 
@@ -144,6 +157,7 @@ async function updateOrderStatus(req, res) {
     });
   }
 
+<<<<<<< HEAD
   // Compare-and-set: only update if the status is still the one we just checked.
   // Without this, two requests at the same time (e.g. "delivered" and "cancelled")
   // could both pass the check above and the last write would win.
@@ -156,6 +170,12 @@ async function updateOrderStatus(req, res) {
     return res.status(409).json({ message: "Order status was changed by someone else. Refresh and try again." });
   }
   res.json({ order: updated });
+=======
+  order.status = status;
+  await order.save();
+  await clearOrderCache(order.restaurant);
+  res.json({ order });
+>>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
 }
 
 module.exports = { createOrder, getMyOrders, getRestaurantOrders, updateOrderStatus };
