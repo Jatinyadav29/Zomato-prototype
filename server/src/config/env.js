@@ -26,6 +26,8 @@ const env = {
   RESTAURANT_COUNT: readCount("RESTAURANT_COUNT", 1000000),
   ORDER_COUNT: readCount("ORDER_COUNT", 10000000),
   REVIEW_COUNT: readCount("REVIEW_COUNT", 2000000),
+  MIN_MENU_ITEMS: readCount("MIN_MENU_ITEMS", 15),
+  MAX_MENU_ITEMS: readCount("MAX_MENU_ITEMS", 25),
   SEED_END_DATE: process.env.SEED_END_DATE || "",
 };
 
@@ -33,18 +35,30 @@ const env = {
 // Missing or shared secrets are always fatal. Weak or example secrets are only
 // fatal in production, so the .env.example values still work while learning.
 function checkAuthSecrets() {
-  const secrets = { ACCESS_TOKEN_SECRET: env.ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET: env.REFRESH_TOKEN_SECRET };
+  const secrets = {
+    ACCESS_TOKEN_SECRET: env.ACCESS_TOKEN_SECRET,
+    REFRESH_TOKEN_SECRET: env.REFRESH_TOKEN_SECRET,
+  };
   const problems = [];
 
   for (const [name, value] of Object.entries(secrets)) {
     if (!value) {
       problems.push({ message: `${name} must be set in .env`, fatal: true });
     } else if (value.length < 32 || value.includes("change-me")) {
-      problems.push({ message: `${name} is too weak (use a random string of 32+ characters)`, fatal: env.isProduction });
+      problems.push({
+        message: `${name} is too weak (use a random string of 32+ characters)`,
+        fatal: env.isProduction,
+      });
     }
   }
-  if (secrets.ACCESS_TOKEN_SECRET && secrets.ACCESS_TOKEN_SECRET === secrets.REFRESH_TOKEN_SECRET) {
-    problems.push({ message: "ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET must be different", fatal: true });
+  if (
+    secrets.ACCESS_TOKEN_SECRET &&
+    secrets.ACCESS_TOKEN_SECRET === secrets.REFRESH_TOKEN_SECRET
+  ) {
+    problems.push({
+      message: "ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET must be different",
+      fatal: true,
+    });
   }
   return problems;
 }

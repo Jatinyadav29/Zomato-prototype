@@ -7,7 +7,9 @@ const PORT = env.PORT;
 async function startServer() {
   const secretProblems = env.checkAuthSecrets();
   for (const { message, fatal } of secretProblems) {
-    console[fatal ? "error" : "warn"](`${fatal ? "Error" : "Warning"}: ${message}`);
+    console[fatal ? "error" : "warn"](
+      `${fatal ? "Error" : "Warning"}: ${message}`,
+    );
   }
   if (secretProblems.some((p) => p.fatal)) {
     process.exit(1);
@@ -16,7 +18,7 @@ async function startServer() {
   try {
     await connectDB();
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+      console.log(`Server running`);
     });
   } catch (err) {
     console.error("Failed to start server:", err.message);

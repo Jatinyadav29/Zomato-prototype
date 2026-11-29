@@ -36,8 +36,8 @@ const SETTINGS = {
   restaurants: env.RESTAURANT_COUNT,
   orders: env.ORDER_COUNT,
   reviews: env.REVIEW_COUNT,
-  minMenuItems: 15,
-  maxMenuItems: 25,
+  minMenuItems: Number(process.env.MIN_MENU_ITEMS) || 15,
+  maxMenuItems: Number(process.env.MAX_MENU_ITEMS) || 25,
   batchSize: 5000,
 };
 
@@ -57,7 +57,11 @@ const endDate = env.SEED_END_DATE ? new Date(env.SEED_END_DATE) : new Date();
 if (Number.isNaN(endDate.getTime())) {
   throw new Error("SEED_END_DATE must look like 2026-10-01");
 }
-const END_DAY = Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate());
+const END_DAY = Date.UTC(
+  endDate.getUTCFullYear(),
+  endDate.getUTCMonth(),
+  endDate.getUTCDate(),
+);
 
 // ---------------------------------------------------------------------------
 // Random helpers (all use faker, so they follow the fixed seed)
@@ -84,7 +88,8 @@ function weightedPicker(weights) {
     total += weights[i];
     runningTotals[i] = total;
   }
-  return () => firstAbove(runningTotals, random() * total, 0, runningTotals.length - 1);
+  return () =>
+    firstAbove(runningTotals, random() * total, 0, runningTotals.length - 1);
 }
 
 // Same idea for tiny lists, without building a picker first
@@ -108,7 +113,8 @@ function randomPointNear(lat, lng, maxKm = 10) {
   const distanceKm = maxKm * Math.sqrt(random()); // sqrt spreads points evenly
   const angle = random() * 2 * Math.PI;
   const dLat = (distanceKm / 111) * Math.cos(angle);
-  const dLng = (distanceKm / (111 * Math.cos((lat * Math.PI) / 180))) * Math.sin(angle);
+  const dLng =
+    (distanceKm / (111 * Math.cos((lat * Math.PI) / 180))) * Math.sin(angle);
   return [Number((lng + dLng).toFixed(6)), Number((lat + dLat).toFixed(6))];
 }
 
@@ -117,7 +123,10 @@ function randomPointNear(lat, lng, maxKm = 10) {
 // Because of this we never need to store ids: we can rebuild them from (seconds, counter).
 const ID_TAG = { user: 1, restaurant: 2, menuItem: 3, order: 4, review: 5 };
 function makeId(seconds, tag, counter) {
-  const hex = seconds.toString(16).padStart(8, "0") + tag.toString(16).padStart(4, "0") + counter.toString(16).padStart(12, "0");
+  const hex =
+    seconds.toString(16).padStart(8, "0") +
+    tag.toString(16).padStart(4, "0") +
+    counter.toString(16).padStart(12, "0");
   return new mongoose.Types.ObjectId(hex);
 }
 
@@ -160,7 +169,15 @@ function randomOrderDate() {
 
 // Ratings lean towards 4 and 5. Better restaurants (higher quality) get more 5s.
 function pickRating(quality) {
-  return pickWeightedIndex([6 * (1 - quality), 6 * (1 - quality), 13, 30 * (1 + quality / 2), 45 * (1 + quality)]) + 1;
+  return (
+    pickWeightedIndex([
+      6 * (1 - quality),
+      6 * (1 - quality),
+      13,
+      30 * (1 + quality / 2),
+      45 * (1 + quality),
+    ]) + 1
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -171,7 +188,9 @@ const MODELS = [User, Restaurant, MenuItem, Order, Review];
 async function dropCollections() {
   await Promise.all(MODELS.map((Model) => Model.init()));
 
-  const existing = await mongoose.connection.db.listCollections({}, { nameOnly: true }).toArray();
+  const existing = await mongoose.connection.db
+    .listCollections({}, { nameOnly: true })
+    .toArray();
   const existingNames = existing.map((c) => c.name);
 
   for (const Model of MODELS) {
@@ -274,7 +293,10 @@ function buildRestaurant(i, isPopular, ownerId) {
     city: city.name,
     area,
     cuisines,
-    location: { type: "Point", coordinates: randomPointNear(city.lat, city.lng) },
+    location: {
+      type: "Point",
+      coordinates: randomPointNear(city.lat, city.lng),
+    },
     isOpen: i === 0 ? true : random() < 0.9,
     createdAt: new Date(seconds * 1000),
   };
@@ -311,7 +333,10 @@ function buildMenu(cuisines, priceFactor) {
     usedNames.add(name);
 
     // Each restaurant is a bit cheaper or costlier. Round to 5, keep within 40-600.
-    const price = Math.min(600, Math.max(40, Math.round((basePrice * priceFactor) / 5) * 5));
+    const price = Math.min(
+      600,
+      Math.max(40, Math.round((basePrice * priceFactor) / 5) * 5),
+    );
     // Some dishes are bestsellers, drinks sell less
     const popularity = 0.2 + random() * random() * 3;
 
@@ -331,7 +356,9 @@ function buildMenu(cuisines, priceFactor) {
 async function seed() {
   const startedAt = Date.now();
   console.log("Settings:", SETTINGS);
-  console.log(`Orders between ${new Date(END_DAY - 365 * DAY_MS).toISOString().slice(0, 10)} and ${new Date(END_DAY - DAY_MS).toISOString().slice(0, 10)}`);
+  console.log(
+    `Orders between ${new Date(END_DAY - 365 * DAY_MS).toISOString().slice(0, 10)} and ${new Date(END_DAY - DAY_MS).toISOString().slice(0, 10)}`,
+  );
 
   await connectDB();
   await dropCollections();
@@ -355,7 +382,9 @@ async function seed() {
   const popularCount = Math.max(1, Math.round(restaurantCount * 0.2));
   const isPopular = new Uint8Array(restaurantCount);
   isPopular[0] = 1;
-  const others = faker.helpers.shuffle([...Array(restaurantCount).keys()].slice(1));
+  const others = faker.helpers.shuffle(
+    [...Array(restaurantCount).keys()].slice(1),
+  );
   for (let k = 0; k < popularCount - 1; k++) isPopular[others[k]] = 1;
 
   // What we remember about each restaurant (a few bytes each)
@@ -374,11 +403,24 @@ async function seed() {
   let menuCount = 0;
 
   console.log("\nInserting restaurants and menu items...");
-  const restaurantWriter = createBatchWriter(Restaurant, "restaurants", restaurantCount);
-  const menuWriter = createBatchWriter(MenuItem, "menu items", restaurantCount * 20);
+  const restaurantWriter = createBatchWriter(
+    Restaurant,
+    "restaurants",
+    restaurantCount,
+  );
+  const menuWriter = createBatchWriter(
+    MenuItem,
+    "menu items",
+    restaurantCount *
+      Math.round((SETTINGS.minMenuItems + SETTINGS.maxMenuItems) / 2),
+  );
 
   for (let i = 0; i < restaurantCount; i++) {
-    const r = buildRestaurant(i, isPopular[i] === 1, ownerId(i % SETTINGS.owners));
+    const r = buildRestaurant(
+      i,
+      isPopular[i] === 1,
+      ownerId(i % SETTINGS.owners),
+    );
     restaurantCity[i] = r.cityIndex;
     restaurantSeconds[i] = r.seconds;
     restaurantWeight[i] = r.weight;
@@ -412,12 +454,17 @@ async function seed() {
 
   // The flagship gets ~0.05% of all restaurant weight, so it is clearly the most popular
   let totalRestaurantWeight = 0;
-  for (let i = 1; i < restaurantCount; i++) totalRestaurantWeight += restaurantWeight[i];
+  for (let i = 1; i < restaurantCount; i++)
+    totalRestaurantWeight += restaurantWeight[i];
   restaurantWeight[0] = Math.max(15, totalRestaurantWeight * 0.0005);
 
   // ---- Owners ----
   console.log("\nInserting users...");
-  const userWriter = createBatchWriter(User, "users", SETTINGS.owners + SETTINGS.customers);
+  const userWriter = createBatchWriter(
+    User,
+    "users",
+    SETTINGS.owners + SETTINGS.customers,
+  );
   for (let i = 0; i < SETTINGS.owners; i++) {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
@@ -439,7 +486,8 @@ async function seed() {
   const customerSeconds = new Uint32Array(SETTINGS.customers);
   const customerCity = new Uint8Array(SETTINGS.customers);
   const customerWeight = new Float64Array(SETTINGS.customers);
-  const customerId = (c) => makeId(customerSeconds[c], ID_TAG.user, SETTINGS.owners + c);
+  const customerId = (c) =>
+    makeId(customerSeconds[c], ID_TAG.user, SETTINGS.owners + c);
 
   for (let c = 0; c < SETTINGS.customers; c++) {
     const firstName = faker.person.firstName();
@@ -453,7 +501,9 @@ async function seed() {
     await userWriter.add({
       _id: customerId(c),
       name: isDemo ? "Demo Customer" : `${firstName} ${lastName}`,
-      email: isDemo ? DEMO_CUSTOMER_EMAIL : makeEmail(firstName, lastName, SETTINGS.owners + c),
+      email: isDemo
+        ? DEMO_CUSTOMER_EMAIL
+        : makeEmail(firstName, lastName, SETTINGS.owners + c),
       password: passwordHash,
       role: "customer",
       city: CITIES[customerCity[c]].name,
@@ -465,7 +515,8 @@ async function seed() {
 
   // The demo customer is a regular: about 0.005% of all customer weight
   let totalCustomerWeight = 0;
-  for (let c = 1; c < SETTINGS.customers; c++) totalCustomerWeight += customerWeight[c];
+  for (let c = 1; c < SETTINGS.customers; c++)
+    totalCustomerWeight += customerWeight[c];
   customerWeight[0] = Math.max(20, totalCustomerWeight * 0.00005);
 
   // ---- Pickers for orders ----
@@ -473,22 +524,31 @@ async function seed() {
   const pickAnyRestaurant = weightedPicker(restaurantWeight);
 
   const restaurantsByCity = CITIES.map(() => []);
-  for (let i = 0; i < restaurantCount; i++) restaurantsByCity[restaurantCity[i]].push(i);
+  for (let i = 0; i < restaurantCount; i++)
+    restaurantsByCity[restaurantCity[i]].push(i);
   const localPickers = restaurantsByCity.map((indexes) =>
-    indexes.length > 0 ? weightedPicker(indexes.map((i) => restaurantWeight[i])) : null
+    indexes.length > 0
+      ? weightedPicker(indexes.map((i) => restaurantWeight[i]))
+      : null,
   );
 
   // Customers order from their own city 85% of the time
   function pickRestaurantIndex(cityIndex) {
     const pickLocal = localPickers[cityIndex];
-    if (pickLocal && random() < 0.85) return restaurantsByCity[cityIndex][pickLocal()];
+    if (pickLocal && random() < 0.85)
+      return restaurantsByCity[cityIndex][pickLocal()];
     return pickAnyRestaurant();
   }
 
   function pickMenuItem(restaurantIndex) {
     const first = menuStart[restaurantIndex];
     const last = menuStart[restaurantIndex + 1] - 1;
-    return firstAbove(menuRunningWeight, random() * menuRunningWeight[last], first, last);
+    return firstAbove(
+      menuRunningWeight,
+      random() * menuRunningWeight[last],
+      first,
+      last,
+    );
   }
 
   // ---- Orders + reviews (built and inserted batch by batch) ----
@@ -545,10 +605,17 @@ async function seed() {
       if (random() < reviewsLeft / deliveredOrdersLeft) {
         const rating = pickRating(restaurantQuality[r]);
         // Review is written 1 to 48 hours after ordering
-        const reviewMs = Math.min(createdAt.getTime() + randomInt(1, 48) * 3600 * 1000, END_DAY);
+        const reviewMs = Math.min(
+          createdAt.getTime() + randomInt(1, 48) * 3600 * 1000,
+          END_DAY,
+        );
 
         await reviewWriter.add({
-          _id: makeId(Math.floor(reviewMs / 1000), ID_TAG.review, reviewsCreated),
+          _id: makeId(
+            Math.floor(reviewMs / 1000),
+            ID_TAG.review,
+            reviewsCreated,
+          ),
           customer: order.customer,
           restaurant: order.restaurant,
           order: order._id,
@@ -572,25 +639,36 @@ async function seed() {
   if (topOwnerIndex !== 0) {
     // Swap name and email between the demo owner and the real top owner
     const demoOwner = await User.collection.findOne({ _id: ownerId(0) });
-    const topOwner = await User.collection.findOne({ _id: ownerId(topOwnerIndex) });
-    await User.collection.updateOne({ _id: demoOwner._id }, { $set: { name: topOwner.name, email: topOwner.email } });
-    await User.collection.updateOne({ _id: topOwner._id }, { $set: { name: demoOwner.name, email: demoOwner.email } });
+    const topOwner = await User.collection.findOne({
+      _id: ownerId(topOwnerIndex),
+    });
+    await User.collection.updateOne(
+      { _id: demoOwner._id },
+      { $set: { name: topOwner.name, email: topOwner.email } },
+    );
+    await User.collection.updateOne(
+      { _id: topOwner._id },
+      { $set: { name: demoOwner.name, email: demoOwner.email } },
+    );
   }
   const demoRestaurant = await Restaurant.collection.findOne({
     _id: makeId(restaurantSeconds[topIndex], ID_TAG.restaurant, topIndex),
   });
   // Owner k owns restaurants k, k + owners, k + 2 * owners, ...
-  const demoOwnerRestaurants = Math.floor((restaurantCount - 1 - topOwnerIndex) / SETTINGS.owners) + 1;
+  const demoOwnerRestaurants =
+    Math.floor((restaurantCount - 1 - topOwnerIndex) / SETTINGS.owners) + 1;
 
   // ---- Summary ----
   const sortedCounts = Uint32Array.from(orderCounts).sort(); // ascending
   let top20Orders = 0;
-  for (let k = 0; k < Math.round(restaurantCount * 0.2); k++) top20Orders += sortedCounts[restaurantCount - 1 - k];
+  for (let k = 0; k < Math.round(restaurantCount * 0.2); k++)
+    top20Orders += sortedCounts[restaurantCount - 1 - k];
 
   // estimatedDocumentCount reads collection metadata, so it is instant even for millions
-  const [userCount, restaurantTotal, menuItemCount, orderCount, reviewCount] = await Promise.all(
-    MODELS.map((Model) => Model.collection.estimatedDocumentCount())
-  );
+  const [userCount, restaurantTotal, menuItemCount, orderCount, reviewCount] =
+    await Promise.all(
+      MODELS.map((Model) => Model.collection.estimatedDocumentCount()),
+    );
   const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
 
   console.log("\n========== SEED COMPLETE ==========");
@@ -599,12 +677,18 @@ async function seed() {
   console.log(`Menu items:   ${format(menuItemCount)}`);
   console.log(`Orders:       ${format(orderCount)}`);
   console.log(`Reviews:      ${format(reviewCount)}`);
-  console.log(`Top 20% of restaurants got ${((top20Orders / SETTINGS.orders) * 100).toFixed(1)}% of orders`);
+  console.log(
+    `Top 20% of restaurants got ${((top20Orders / SETTINGS.orders) * 100).toFixed(1)}% of orders`,
+  );
   console.log(`Total time:   ${seconds}s`);
   console.log("\nDemo accounts (password: password123)");
-  console.log(`  Owner:    ${DEMO_OWNER_EMAIL} (owns ${demoOwnerRestaurants} restaurant${demoOwnerRestaurants > 1 ? "s" : ""})`);
+  console.log(
+    `  Owner:    ${DEMO_OWNER_EMAIL} (owns ${demoOwnerRestaurants} restaurant${demoOwnerRestaurants > 1 ? "s" : ""})`,
+  );
   console.log(`  Customer: ${DEMO_CUSTOMER_EMAIL}`);
-  console.log(`\nDemo restaurant (most popular): ${demoRestaurant.name}, ${demoRestaurant.area}, ${demoRestaurant.city}`);
+  console.log(
+    `\nDemo restaurant (most popular): ${demoRestaurant.name}, ${demoRestaurant.area}, ${demoRestaurant.city}`,
+  );
   console.log(`  _id:    ${demoRestaurant._id}`);
   console.log(`  orders: ${format(orderCounts[topIndex])}`);
 }
