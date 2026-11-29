@@ -157,7 +157,6 @@ async function updateOrderStatus(req, res) {
     });
   }
 
-<<<<<<< HEAD
   // Compare-and-set: only update if the status is still the one we just checked.
   // Without this, two requests at the same time (e.g. "delivered" and "cancelled")
   // could both pass the check above and the last write would win.
@@ -169,13 +168,8 @@ async function updateOrderStatus(req, res) {
   if (!updated) {
     return res.status(409).json({ message: "Order status was changed by someone else. Refresh and try again." });
   }
-  res.json({ order: updated });
-=======
-  order.status = status;
-  await order.save();
   await clearOrderCache(order.restaurant);
-  res.json({ order });
->>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
+  res.json({ order: updated });
 }
 
 module.exports = { createOrder, getMyOrders, getRestaurantOrders, updateOrderStatus };

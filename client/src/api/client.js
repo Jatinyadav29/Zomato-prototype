@@ -61,7 +61,9 @@ export async function api(path, { method = "GET", body, query, auth = true, retr
     });
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    throw new ApiError("Can't reach the FoodHub server. Is the API running on :3000?", 0);
+    throw new ApiError(import.meta.env.DEV
+        ? "Can't reach the FoodHub server. Is the API running on :3000?"
+        : "Can't reach the FoodHub server. Please check your connection and try again.", 0);
   }
 
   const data = await res.json().catch(() => ({}));

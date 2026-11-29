@@ -1,13 +1,7 @@
 const Restaurant = require("../models/restaurant.model");
 const MenuItem = require("../models/menuItem.model");
 const getPagination = require("../utils/pagination");
-<<<<<<< HEAD
 const Order = require("../models/order.model");
-=======
-const findOwnedRestaurant = require("../utils/ownership");
-const orderModel = require("../models/order.model");
-const { response } = require("express");
-const mongoose = require("mongoose");
 const clearCache = require("../utils/clearCache");
 
 // Restaurant writes are rare, so we just clear every cached /api/restaurants
@@ -15,7 +9,6 @@ const clearCache = require("../utils/clearCache");
 function clearRestaurantCache() {
   return clearCache("cache:/api/restaurants*");
 }
->>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
 
 // Turns lng/lat from the request body into a GeoJSON point (or null if invalid)
 function buildLocation(lng, lat) {

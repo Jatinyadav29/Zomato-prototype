@@ -1,15 +1,11 @@
 const Restaurant = require("../models/restaurant.model");
 const MenuItem = require("../models/menuItem.model");
-<<<<<<< HEAD
-=======
-const findOwnedRestaurant = require("../utils/ownership");
 const clearCache = require("../utils/clearCache");
 
 // Clears every cached menu page (all filters) of one restaurant
 function clearMenuCache(restaurantId) {
   return clearCache(`cache:/api/restaurants/${restaurantId}/menu*`);
 }
->>>>>>> 2acd05f (Clear related cache keys after orders, reviews, menu and restaurant writes)
 
 // GET /api/restaurants/:id/menu?category=Starters&isVeg=true
 async function getMenu(req, res) {

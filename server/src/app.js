@@ -1,13 +1,10 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const morgan = require("morgan");
-<<<<<<< HEAD
 const helmet = require("helmet");
-const env = require("./config/env");
-=======
 const mongoose = require("mongoose");
+const env = require("./config/env");
 const redis = require("./config/redis");
->>>>>>> 2042212 (Add /health endpoint and REDIS_URL to .env.example)
 
 const authRoutes = require("./routes/auth.routes");
 const restaurantRoutes = require("./routes/restaurant.routes");
@@ -18,9 +15,17 @@ const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 const app = express();
 
+// Behind Render / Vercel the TCP peer is the proxy, not the user. Without this,
+// every user shares one rate-limit bucket (and express-rate-limit logs errors).
+if (env.TRUST_PROXY > 0) {
+  app.set("trust proxy", env.TRUST_PROXY);
+}
+
 // Security headers (also removes X-Powered-By). No CORS middleware on purpose:
-// the client is served from the same origin (Vite proxies /api). If the API ever
-// moves to another origin, add cors() with an explicit origin allow-list.
+// the browser always talks to ONE origin. In dev Vite proxies /api, in production
+// client/vercel.json rewrites /api/* to the Render API. That keeps the
+// sameSite=strict refresh cookie working. If the client ever calls the API
+// directly from another origin, add cors() with an explicit allow-list.
 app.use(helmet());
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());

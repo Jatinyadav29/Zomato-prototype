@@ -13,6 +13,11 @@ const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   isProduction: process.env.NODE_ENV === "production",
 
+  // How many reverse proxies sit in front of the app (Render's edge = 1,
+  // Vercel rewrite -> Render = 2). Needed so req.ip is the real client IP for
+  // rate limiting. Defaults to 1 in production, 0 (trust nothing) locally.
+  TRUST_PROXY: readCount("TRUST_PROXY", process.env.NODE_ENV === "production" ? 1 : 0),
+
   MONGO_URI: process.env.MONGO_URI,
 
   // Optional. Leave empty to run without the cache.

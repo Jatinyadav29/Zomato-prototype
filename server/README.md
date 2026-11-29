@@ -308,3 +308,21 @@ src/
 scripts/
   bench.js               npm run bench: cache MISS vs HIT timings
 ```
+
+## Deployment (Render API + Vercel client)
+
+The browser only ever talks to the Vercel origin. `client/vercel.json` rewrites
+`/api/*` to `https://zomato-prototype.onrender.com/api/*`, so the API needs no CORS
+and the `sameSite=strict` refresh cookie keeps working.
+
+Render (Web Service, root directory `server`):
+
+- Build: `npm ci` · Start: `npm start` · Health check path: `/health`
+- Env vars: `NODE_ENV=production`, `MONGO_URI`, `REDIS_URL` (optional),
+  `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` (two different random strings of
+  32+ characters, or the server refuses to start in production), `TRUST_PROXY=2`
+  (Vercel rewrite + Render edge; use `1` if clients hit Render directly).
+- Atlas: allow Render's outbound IPs (or `0.0.0.0/0`) in Network Access.
+
+Vercel (root directory `client`): framework Vite, build `npm run build`, output `dist`.
+If the API URL changes, update `client/vercel.json`.
