@@ -1,8 +1,13 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const morgan = require("morgan");
+<<<<<<< HEAD
 const helmet = require("helmet");
 const env = require("./config/env");
+=======
+const mongoose = require("mongoose");
+const redis = require("./config/redis");
+>>>>>>> 2042212 (Add /health endpoint and REDIS_URL to .env.example)
 
 const authRoutes = require("./routes/auth.routes");
 const restaurantRoutes = require("./routes/restaurant.routes");
@@ -23,6 +28,26 @@ app.use(morgan(env.isProduction ? "combined" : "dev"));
 
 app.get("/", (req, res) => {
   res.json({ message: "FoodHub API is running" });
+});
+
+// Health check for the host / uptime monitors.
+// Reads the connection state only and sends NO command to Redis, so frequent
+// pings do not use up the Upstash free-tier command limit.
+// Returns 503 only when MongoDB is down. Redis is optional.
+app.get("/health", (req, res) => {
+  const mongoStatus = mongoose.connection.readyState === 1 ? "up" : "down";
+
+  let redisStatus = "disabled";
+  if (redis) {
+    redisStatus = redis.status === "ready" ? "up" : "down";
+  }
+
+  res.status(mongoStatus === "up" ? 200 : 503).json({
+    status: mongoStatus === "up" ? "ok" : "error",
+    mongodb: mongoStatus,
+    redis: redisStatus,
+    uptime: Math.round(process.uptime()),
+  });
 });
 
 app.use("/api/auth", authRoutes);
