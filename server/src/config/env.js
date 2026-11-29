@@ -15,6 +15,9 @@ const env = {
 
   MONGO_URI: process.env.MONGO_URI,
 
+  // Optional. Leave empty to run without the cache.
+  REDIS_URL: process.env.REDIS_URL || "",
+
   ACCESS_TOKEN_SECRET: process.env.ACCESS_TOKEN_SECRET,
   REFRESH_TOKEN_SECRET: process.env.REFRESH_TOKEN_SECRET,
   ACCESS_TOKEN_EXPIRY: process.env.ACCESS_TOKEN_EXPIRY || "15m",
