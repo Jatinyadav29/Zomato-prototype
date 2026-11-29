@@ -28,6 +28,7 @@ npm run dev               # starts the server with nodemon on http://localhost:3
 | `npm run dev`   | Start the server with auto-reload     |
 | `npm start`     | Start the server                      |
 | `npm run seed`  | Drop all collections and reseed       |
+| `npm run bench` | Compare cache MISS vs HIT times (server must be running) |
 
 ## Environment variables
 
@@ -40,6 +41,7 @@ npm run dev               # starts the server with nodemon on http://localhost:3
 | `REFRESH_TOKEN_SECRET` | another long random string               | Must be different from the access secret         |
 | `ACCESS_TOKEN_EXPIRY`  | `15m`                                    |                                                  |
 | `REFRESH_TOKEN_EXPIRY` | `7d`                                     |                                                  |
+| `REDIS_URL`            | `rediss://default:<password>@<host>:6379` | Optional. Empty means no caching (see "Caching") |
 | `CUSTOMER_COUNT`       | `900000`                                 | Seed only                                        |
 | `OWNER_COUNT`          | `100000`                                 | Seed only                                        |
 | `RESTAURANT_COUNT`     | `1000000`                                | Seed only. Each gets 15 to 25 menu items         |
@@ -233,6 +235,61 @@ Tips:
 - Mongoose's `autoIndex` is `false`, so indexes you declare in a schema are **not** built automatically.
   Call `Model.syncIndexes()` / `createIndexes()`, or create them in `mongosh`.
 
+## Caching
+
+Read-heavy endpoints are cached in Redis (Upstash free tier in production).
+Redis is **optional**: with no `REDIS_URL`, or if Redis is down, every request
+goes to MongoDB as usual.
+
+**How it works** (`src/middlewares/cache.middleware.js`)
+
+- Key is `cache:<full URL>`, so each page / filter / query string is cached separately.
+- Hit: the stored JSON is returned straight away with `X-Cache: HIT`.
+- Miss: the controller runs, and only `200` responses are saved with a TTL (`X-Cache: MISS`).
+- Owner routes run the cache **after** `authUser` / `authorize` and add the user id to the key,
+  so one owner never gets another owner's cached data. Auth routes and per-user lists
+  (`/api/auth/*`, `/api/orders/my`, `/api/restaurants/:id/orders`) are never cached.
+- Redis commands time out after 1s and are never queued while disconnected, so a slow Redis
+  cannot slow down the API.
+
+**TTLs**
+
+| Endpoints                                                         | TTL    |
+| ----------------------------------------------------------------- | ------ |
+| `/api/restaurants`, `/:id/reviews`, `/search`, `/nearby`          | 5 min  |
+| `/api/restaurants/:id`, `/:id/menu`                               | 10 min |
+| Owner analytics (`/:id/revenue`, `/:id/top-customers`, `/api/analytics/restaurants/:id/*`) | 10 min, per user |
+| `/api/restaurants/top-performers`, `/api/analytics/platform/*`    | 15 min |
+
+**Invalidation** (`src/utils/clearCache.js`, uses `SCAN`, never `KEYS`)
+
+| Write                                | Cleared                                                 |
+| ------------------------------------ | ------------------------------------------------------- |
+| New order, order status change       | That restaurant's revenue, top customers and analytics  |
+| New review                           | That restaurant's reviews and ratings                   |
+| Menu item create / update / delete   | That restaurant's menu                                  |
+| Restaurant create / update / delete  | Everything under `/api/restaurants*`                    |
+
+Platform-wide rankings (top performers, platform analytics) are not cleared on every order.
+One order barely changes them, so they simply expire after 15 minutes.
+
+**Free-tier budget.** A hit costs 1 Redis command and a miss costs 2. `GET /health` reports
+MongoDB and Redis status from the connection state and sends **no** Redis command, so uptime
+pings do not use up the 500K commands per month.
+
+**Benchmark** (`npm run bench`, first call vs second call)
+
+| Endpoint                          | MISS        | HIT         |
+| --------------------------------- | ----------- | ----------- |
+| `/api/restaurants?limit=20`       | `___ ms`    | `___ ms`    |
+| `/api/restaurants/:id`            | `___ ms`    | `___ ms`    |
+| `/api/restaurants/:id/menu`       | `___ ms`    | `___ ms`    |
+| `/api/restaurants/:id/reviews`    | `___ ms`    | `___ ms`    |
+| `/api/restaurants/top-performers` | `___ ms`    | `___ ms`    |
+
+Run it against the deployed API with `BENCH_URL=https://<your-api> npm run bench`. Add
+`BENCH_TOKEN=<owner access token>` to include the owner revenue and top-customers routes.
+
 ## Project structure
 
 ```
@@ -241,10 +298,13 @@ src/
   server.js              Connects to MongoDB and starts the server
   config/env.js          Loads .env and exports every setting (the only file that reads process.env)
   config/db.js           Mongoose connection (autoIndex: false)
+  config/redis.js        Optional ioredis client (null when REDIS_URL is not set)
   models/                User, Restaurant, MenuItem, Order, Review
   controllers/           Route handlers (they talk to the models directly)
   routes/                Express routers
-  middlewares/           auth.middleware.js (authUser, authorize), error.middleware.js
-  utils/                 token.js, pagination.js, ownership.js
+  middlewares/           auth.middleware.js (authUser, authorize), error.middleware.js, cache.middleware.js
+  utils/                 token.js, pagination.js, ownership.js, clearCache.js
   seed/                  seed.js and its static data (data.js)
+scripts/
+  bench.js               npm run bench: cache MISS vs HIT timings
 ```
