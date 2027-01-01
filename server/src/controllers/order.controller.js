@@ -6,6 +6,7 @@ const findOwnedRestaurant = require("../utils/ownership");
 const clearCache = require("../utils/clearCache");
 
 const PAYMENT_METHODS = ["upi", "card", "cod"];
+const CANCEL_REASONS = Order.schema.path("cancelReason").enumValues;
 const MAX_ORDER_LINES = 50;
 
 // Which status an order is allowed to move to next
@@ -112,6 +113,50 @@ async function getMyOrders(req, res) {
   res.json({ page, limit, total, totalPages: Math.ceil(total / limit), orders });
 }
 
+// GET /api/orders/:id  (customer)
+async function getOrder(req, res) {
+  const order = await Order.findOne({ _id: req.params.id, customer: req.user.id }).lean();
+  if (!order) {
+    return res.status(404).json({ message: "Order not found" });
+  }
+  order.allowedActions = order.status === "placed" ? ["cancel"] : [];
+  res.json({ order });
+}
+
+// PATCH /api/orders/:id/cancel  (customer)
+async function cancelOrder(req, res) {
+  const reason = req.body?.reason;
+  if (!CANCEL_REASONS.includes(reason)) {
+    return res.status(400).json({ message: "Invalid cancellation reason" });
+  }
+
+  const filter = { _id: req.params.id, customer: req.user.id };
+  const updated = await Order.findOneAndUpdate(
+    { ...filter, status: "placed" },
+    { $set: {
+      status: "cancelled",
+      cancelledBy: "customer",
+      cancelReason: reason,
+      cancelledAt: new Date(),
+    } },
+    { returnDocument: "after" },
+  );
+  if (updated) {
+    await clearOrderCache(updated.restaurant);
+    return res.json({ order: updated });
+  }
+
+  // A concurrent customer cancellation and a later retry share the same result.
+  const order = await Order.findOne(filter);
+  if (!order) {
+    return res.status(404).json({ message: "Order not found" });
+  }
+  if (order.status === "cancelled" && order.cancelledBy === "customer") {
+    return res.json({ order });
+  }
+  res.status(409).json({ message: "Order cannot be cancelled" });
+}
+
 // GET /api/restaurants/:id/orders?page=1&limit=10&status=placed  (owner)
 async function getRestaurantOrders(req, res) {
   const restaurant = req.restaurant; // set by ownerOfRestaurant
@@ -177,4 +222,4 @@ async function updateOrderStatus(req, res) {
   res.json({ order: updated });
 }
 
-module.exports = { createOrder, getMyOrders, getRestaurantOrders, updateOrderStatus };
+module.exports = { createOrder, getMyOrders, getOrder, cancelOrder, getRestaurantOrders, updateOrderStatus };
