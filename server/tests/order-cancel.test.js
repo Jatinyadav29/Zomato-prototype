@@ -63,6 +63,18 @@ for (const [method, request] of [["GET", detail], ["PATCH cancel", cancel]]) {
   });
 }
 
+test("T01 GET order details returns the same restaurant fields as My orders", async () => {
+  const order = await fixture.createOrder();
+  const { restaurant } = fixture;
+  const { body } = await detail(order.id).expect(200);
+  assert.deepEqual(body.order.restaurant, {
+    _id: restaurant.id,
+    name: restaurant.name,
+    area: restaurant.area,
+    city: restaurant.city,
+  });
+});
+
 for (const status of ["placed", "preparing", "delivered", "cancelled"]) {
   test(`T01/T02 GET and refresh show actions without changing a ${status} order`, async () => {
     const order = await fixture.createOrder({ status });
