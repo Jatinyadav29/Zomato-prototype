@@ -115,7 +115,9 @@ async function getMyOrders(req, res) {
 
 // GET /api/orders/:id  (customer)
 async function getOrder(req, res) {
-  const order = await Order.findOne({ _id: req.params.id, customer: req.user.id }).lean();
+  const order = await Order.findOne({ _id: req.params.id, customer: req.user.id })
+    .populate("restaurant", "name city area")
+    .lean();
   if (!order) {
     return res.status(404).json({ message: "Order not found" });
   }
