@@ -155,6 +155,34 @@ for (const status of ["placed", "preparing"]) {
   });
 }
 
+test("T03 stale customer cancel returns the winning customer cancellation unchanged", async (t) => {
+  const order = await fixture.createOrder();
+  const winner = {
+    status: "cancelled",
+    cancelledBy: "customer",
+    cancelReason: "taking_too_long",
+    cancelledAt: new Date("2026-12-01T10:00:00.000Z"),
+  };
+  const scan = t.mock.method(redis, "scan");
+  const original = Order.collection.findOneAndUpdate;
+  // Commit the second cancellation before letting the first conditional write run.
+  const write = t.mock.method(Order.collection, "findOneAndUpdate", async function (...args) {
+    const result = await Order.collection.updateOne(
+      { _id: order._id, customer: fixture.customer._id, status: "placed" },
+      { $set: winner },
+    );
+    assert.equal(result.modifiedCount, 1);
+    return original.apply(this, args);
+  });
+
+  const { body } = await cancel(order.id, fixture.customer, "changed_mind").expect(200);
+  assert.equal(write.mock.callCount(), 1);
+  const stored = await Order.findById(order.id).lean();
+  assert.deepEqual(stored, { ...order.toObject(), ...winner });
+  assert.deepEqual(body, { order: JSON.parse(JSON.stringify(stored)) });
+  assert.equal(scan.mock.callCount(), 0);
+});
+
 test("T03 clears order caches once and returns the first result on retry", async (t) => {
   const order = await fixture.createOrder();
   const id = fixture.restaurant.id;
