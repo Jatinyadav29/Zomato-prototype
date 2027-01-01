@@ -12,7 +12,7 @@ function assertLocal(host) {
 }
 
 // Each test file runs in its own process with a separate MongoDB instance.
-function setup({ redis = null } = {}) {
+function setup({ redis = null, production = false } = {}) {
   const context = {};
   let mongo;
 
@@ -22,7 +22,7 @@ function setup({ redis = null } = {}) {
     assertLocal(new URL(uri).hostname);
     Object.assign(process.env, {
       DOTENV_CONFIG_PATH: path.join(__dirname, randomUUID(), "missing"),
-      NODE_ENV: "test",
+      NODE_ENV: production ? "production" : "test",
       PORT: "0",
       TRUST_PROXY: "0",
       MONGO_URI: uri,
