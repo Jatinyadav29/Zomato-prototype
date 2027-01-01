@@ -160,9 +160,14 @@ async function updateOrderStatus(req, res) {
   // Compare-and-set: only update if the status is still the one we just checked.
   // Without this, two requests at the same time (e.g. "delivered" and "cancelled")
   // could both pass the check above and the last write would win.
+  const changes = { status };
+  if (status === "cancelled") {
+    changes.cancelledBy = "owner";
+    changes.cancelledAt = new Date();
+  }
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
-    { $set: { status } },
+    { $set: changes },
     { returnDocument: "after" },
   );
   if (!updated) {

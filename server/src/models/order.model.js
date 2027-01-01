@@ -42,6 +42,8 @@ const orderSchema = new mongoose.Schema(
       enum: ["placed", "preparing", "delivered", "cancelled"],
       default: "placed",
     },
+    cancelledBy: { type: String, enum: ["customer", "owner"] },
+    cancelledAt: Date,
     paymentMethod: {
       type: String,
       enum: ["upi", "card", "cod"],
