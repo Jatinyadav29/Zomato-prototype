@@ -12,3 +12,4 @@ Spec: docs/FoodHub-WhatsApp-SRS-v1.1.md (follow sections 8.1 to 8.3).
 - Do not guess APIs, fields or Meta parameters. Check, or ask.
 - Do not build anything from the SRS appendix.
 - Report real test output and anything you could not verify.
+- Exception: baseline tests for existing behaviour should pass immediately.
