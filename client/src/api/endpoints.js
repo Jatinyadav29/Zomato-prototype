@@ -25,6 +25,8 @@ export const menuApi = {
 };
 
 export const ordersApi = {
+  get: (id, signal) => api(`/orders/${id}`, { signal }),
+  cancel: (id, reason) => api(`/orders/${id}/cancel`, { method: "PATCH", body: { reason } }),
   create: (body) => api("/orders", { method: "POST", body }),
   mine: ({ page = 1, limit = 10 }) => api("/orders/my", { query: { page, limit } }),
   forRestaurant: (id, { page = 1, limit = 20, status }) =>

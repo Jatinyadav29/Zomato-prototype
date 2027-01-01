@@ -28,8 +28,15 @@ function saveReviewed(set) {
 const STEPS = ["placed", "preparing", "delivered"];
 const isLive = (o) => (o.status === "placed" || o.status === "preparing" ? 1 : 0);
 
-function Progress({ status }) {
-  if (status === "cancelled") return <div className="progress progress--cancelled">This order was cancelled by the kitchen.</div>;
+export function CancellationNotice({ cancelledBy }) {
+  const message = cancelledBy === "customer" ? "You cancelled this order."
+    : cancelledBy === "owner" ? "The restaurant cancelled this order."
+    : "This order was cancelled.";
+  return <p className="progress progress--cancelled">{message}</p>;
+}
+
+function Progress({ status, cancelledBy }) {
+  if (status === "cancelled") return <CancellationNotice cancelledBy={cancelledBy} />;
   if (status === "delivered") return null;
   const at = STEPS.indexOf(status);
   return (
@@ -141,11 +148,14 @@ export default function Orders() {
                   </div>
                 </header>
                 <p className="order-card__items">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
-                <Progress status={o.status} />
+                <Progress status={o.status} cancelledBy={o.cancelledBy} />
                 <footer>
                   <span>
                     <b>{formatINR(o.totalAmount)}</b> · {PAYMENT_LABEL[o.paymentMethod]}
                   </span>
+                  <Link className="btn btn--sm btn--ink" to={`/orders/${o._id}`}>
+                    View order FH-{o._id.slice(-8)}
+                  </Link>
                   {o.status === "delivered" &&
                     (done ? (
                       <span className="pill pill--green">Reviewed</span>

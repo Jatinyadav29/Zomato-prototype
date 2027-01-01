@@ -216,3 +216,103 @@
     grid-template-columns: 1fr;
   }
 }
+
+.order-card__body footer {
+  flex-wrap: wrap;
+}
+.order-detail.wrap {
+  max-width: 720px;
+  overflow-wrap: anywhere;
+}
+.order-detail h1 {
+  color: var(--orange);
+  font-size: clamp(32px, 7vw, 56px);
+  margin-bottom: 24px;
+}
+.order-summary {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  padding: clamp(16px, 4vw, 28px);
+  display: grid;
+  gap: 14px;
+}
+.order-summary header,
+.order-summary li,
+.order-summary > p:not(.progress),
+.order-warning {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.order-summary h2 {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.order-summary header strong {
+  background: var(--yellow);
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.order-summary ul {
+  list-style: none;
+  padding: 16px 0;
+  margin: 0;
+  border-block: 1px dashed var(--line);
+  display: grid;
+  gap: 10px;
+}
+.order-summary li span:first-child {
+  flex: 1;
+}
+.order-summary > p b {
+  font-size: 20px;
+}
+.order-warning {
+  background: var(--yellow-soft);
+  border-radius: 12px;
+  padding: 16px;
+  margin-block: 16px;
+}
+
+.order-cancel-link,
+.cancel-order {
+  margin-top: 24px;
+}
+.cancel-order fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.cancel-order legend {
+  font-weight: 700;
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+.cancel-order label,
+.cancel-order__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cancel-order label {
+  min-height: 44px;
+  cursor: pointer;
+}
+.cancel-order input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.cancel-order__actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 480px) {
+  .cancel-order__actions .btn {
+    width: 100%;
+  }
+}
