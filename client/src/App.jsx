@@ -26,6 +26,7 @@ export default function App() {
         <Route path="checkout" element={<Checkout />} />
         <Route path="orders" element={<RequireRole role="customer"><Orders /></RequireRole>} />
         <Route path="orders/:id" element={<RequireRole role="customer"><OrderDetail /></RequireRole>} />
+        <Route path="orders/:id/cancel" element={<RequireRole role="customer"><OrderDetail cancelPage /></RequireRole>} />
         <Route path="owner" element={<RequireRole role="owner"><OwnerHome /></RequireRole>} />
         <Route path="owner/new" element={<RequireRole role="owner"><RestaurantForm /></RequireRole>} />
         <Route path="owner/:id" element={<RequireRole role="owner"><OwnerShell /></RequireRole>}>

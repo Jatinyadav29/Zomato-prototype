@@ -276,3 +276,43 @@
   padding: 16px;
   margin-block: 16px;
 }
+
+.order-cancel-link,
+.cancel-order {
+  margin-top: 24px;
+}
+.cancel-order fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.cancel-order legend {
+  font-weight: 700;
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+.cancel-order label,
+.cancel-order__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cancel-order label {
+  min-height: 44px;
+  cursor: pointer;
+}
+.cancel-order input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.cancel-order__actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 480px) {
+  .cancel-order__actions .btn {
+    width: 100%;
+  }
+}

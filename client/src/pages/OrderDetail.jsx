@@ -5,6 +5,7 @@ import { ordersApi } from "../api/endpoints";
 import { ErrorState, PageLoader } from "../components/States";
 import { formatINR, PAYMENT_LABEL, STATUS_LABEL } from "../lib/constants";
 import { CancellationNotice } from "./Orders";
+import CancelOrder from "./CancelOrder";
 
 function isActive(order) {
   return order?.status === "placed" || order?.status === "preparing";
@@ -36,7 +37,7 @@ function OrderSummary({ order }) {
   );
 }
 
-export default function OrderDetail() {
+export default function OrderDetail({ cancelPage = false }) {
   const { id } = useParams();
   const { data: order, error, refetch } = useQuery({
     queryKey: ["order", id],
@@ -67,7 +68,7 @@ export default function OrderDetail() {
   return (
     <section className="orders order-detail wrap">
       <Link className="back-link" to="/orders">← My orders</Link>
-      <h1 className="display">Order FH-{order._id.slice(-8)}</h1>
+      <h1 className="display">{cancelPage ? "Cancel order" : "Order"} FH-{order._id.slice(-8)}</h1>
       {error && (
         <div className="order-warning" role="alert">
           Couldn’t refresh. These details may be out of date.
@@ -75,6 +76,11 @@ export default function OrderDetail() {
         </div>
       )}
       <OrderSummary order={order} />
+      {cancelPage ? (
+        <CancelOrder key={id} order={order} />
+      ) : order.allowedActions?.includes("cancel") && (
+        <Link className="btn btn--danger order-cancel-link" to={`/orders/${id}/cancel`}>Cancel order</Link>
+      )}
     </section>
   );
 }
