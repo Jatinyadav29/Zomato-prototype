@@ -38,7 +38,7 @@ function Header() {
         <div className="site-nav site-nav--right">
           {user === undefined ? null : user ? (
             <div className="account">
-              <button className="account__btn" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
+              <button className="account__btn" aria-label={`Account menu for ${user.name}`} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
                 <IconUser />
                 <span>{user.name.split(" ")[0]}</span>
               </button>
@@ -50,6 +50,7 @@ function Header() {
                     <span className="pill pill--tiny">{user.role}{user.city ? ` · ${user.city}` : ""}</span>
                   </p>
                   {user.role === "customer" && <Link to="/orders">My orders</Link>}
+                  {user.role === "customer" && <Link to="/account/whatsapp">WhatsApp settings</Link>}
                   {user.role === "owner" && <Link to="/owner">My kitchens</Link>}
                   <button
                     onClick={async () => {
