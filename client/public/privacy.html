@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy | FoodHub</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fffcf6;
+      color: #28251f;
+      font: 1.0625rem/1.65 system-ui, sans-serif;
+      overflow-wrap: anywhere;
+    }
+    main { max-width: 64ch; margin: auto; padding: 2.5rem 1.25rem 4rem; }
+    h1, h2 { line-height: 1.2; letter-spacing: -0.025em; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); margin: .25em 0 .5em; }
+    h2 { font-size: 1.4rem; margin: 1.8em 0 .5em; }
+    p { margin: 0 0 1em; }
+    header { border-bottom: 1px solid #ded6ca; padding-bottom: .5rem; }
+    header strong, a { color: #993313; }
+    a { text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <strong>FoodHub</strong>
+      <h1>Privacy policy</h1>
+      <p>FoodHub is a student test project using Meta’s test number for WhatsApp.
+        Phone linking and order messages are planned features. Neither is live yet.</p>
+    </header>
+
+    <h2>Accounts, orders and reviews</h2>
+    <p>To manage your account, FoodHub stores your name, email address, role,
+      city if provided, and sign-up date. For sign-in, it stores hashes of your
+      password and current refresh token, along with the token’s issue time.</p>
+    <p>To process orders and show your order history, FoodHub links your account
+      to the restaurant, items, quantities, prices, total, payment method, order
+      time and status. For cancellations, it can also record who cancelled,
+      when and why.</p>
+    <p>If you leave a review, FoodHub stores your rating and any comment with
+      your account, order and restaurant.</p>
+
+    <h2>Cookies and browser storage</h2>
+    <p>FoodHub uses an HttpOnly cookie to renew your sign-in session. Signing
+      out clears this cookie. The access token stays in memory.</p>
+    <p>Local storage saves your cart and tracks which orders you’ve reviewed.
+      Session storage keeps a value that helps determine the order of listings
+      on the home page. You can clear these in your browser’s site settings.</p>
+
+    <h2>Server logs</h2>
+    <p>Render’s logs record your IP address, browser details, the requested URL,
+      the response status and the time of the request. FoodHub also uses IP
+      addresses temporarily for rate limiting on sign-in, registration and
+      session renewal.</p>
+
+    <h2>WhatsApp webhook records</h2>
+    <p>When Meta sends a WhatsApp event to FoodHub’s webhook, FoodHub stores
+      only IDs, status and an expiry time to identify repeat events. These
+      records are set to expire after about 30 days.</p>
+
+    <h2>Planned WhatsApp features</h2>
+    <p>You’ll be able to check out without linking a phone number or giving
+      consent. If you choose to link a number, you’ll verify it through
+      WhatsApp and confirm it on the website. FoodHub will store the number,
+      verification time and a history of your consent choices.</p>
+    <p>Order updates and offers will have separate choices, both off by default.
+      With your consent, FoodHub will use Meta’s WhatsApp service to send order
+      summaries and status updates to your verified number. The test will
+      include no promotional messages.</p>
+    <p>Once messaging is available, reply <strong>STOP</strong> or
+      <strong>UNSUBSCRIBE</strong> to stop all messages initiated by FoodHub.
+      Reply <strong>STOP OFFERS</strong> to turn off offers only.</p>
+
+    <h2>Services FoodHub uses</h2>
+    <p>Vercel hosts the website, Render runs the server and MongoDB Atlas
+      stores project data. FoodHub can also use Upstash as an optional
+      Redis cache. Meta provides the WhatsApp test number and webhook events.</p>
+
+    <h2>Request deletion</h2>
+    <p>Email <a href="mailto:jatinrao481658@gmail.com">jatinrao481658@gmail.com</a>
+      with your account email and what you’d like deleted. The project owner
+      handles deletion requests manually. The 30-day expiry applies only to
+      webhook records.</p>
+  </main>
+</body>
+</html>
