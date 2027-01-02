@@ -4,6 +4,7 @@
   "description": "Starter backend for a Zomato-style food ordering API (teaching codebase)",
   "main": "src/server.js",
   "scripts": {
+    "wa:indexes": "node src/scripts/whatsapp-indexes.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seed/seed.js",

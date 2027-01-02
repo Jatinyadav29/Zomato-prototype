@@ -27,6 +27,8 @@ if (env.TRUST_PROXY > 0) {
 // sameSite=strict refresh cookie working. If the client ever calls the API
 // directly from another origin, add cors() with an explicit allow-list.
 app.use(helmet());
+// Handle raw bytes before JSON parsing and keep verification URLs out of Morgan.
+app.use("/api/webhooks/whatsapp", require("./routes/webhook.routes"));
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 app.use(morgan(env.isProduction ? "combined" : "dev"));
