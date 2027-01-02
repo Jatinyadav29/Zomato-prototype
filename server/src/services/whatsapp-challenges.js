@@ -44,4 +44,23 @@ async function issue(user, phone) {
   }
 }
 
-module.exports = { digest, issue };
+
+async function matchCode(phone, code, providerId) {
+  const active = {
+    expiresAt: { $gt: new Date() }, usedAt: null, matchedAt: null, attempts: { $lt: 5 },
+  };
+  const codeDigest = digest(code);
+  const matched = await WaChallenge.updateOne({ ...active, phone, codeDigest },
+    { $set: { matchedAt: new Date() } });
+  if (matched.matchedCount) return;
+
+  // An identified code from the wrong sender counts against its challenge.
+  // An unknown code counts against the sender's most recent open challenge.
+  const known = await WaChallenge.findOne({ codeDigest }).sort({ _id: -1 });
+  if (known && known.phone === phone) return;
+  const target = known ? { _id: known._id } : { phone };
+  await WaChallenge.findOneAndUpdate({ ...active, ...target, failedEvents: { $ne: providerId } },
+    { $inc: { attempts: 1 }, $push: { failedEvents: providerId } }, { sort: { _id: -1 } });
+}
+
+module.exports = { issue, matchCode };
