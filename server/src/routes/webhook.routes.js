@@ -10,7 +10,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/", verify);
-router.post("/", express.raw({ type: () => true, inflate: false }), receive);
+router.post("/", express.raw({ type: () => true, inflate: false, limit: "3mb" }), receive);
 router.all("/", (req, res) => res.sendStatus(405));
 
 module.exports = router;
