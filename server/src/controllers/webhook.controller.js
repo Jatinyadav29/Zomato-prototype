@@ -17,6 +17,7 @@ function verify(req, res) {
 }
 
 const WaInbound = require("../models/waInbound.model");
+const WaMessage = require("../models/waMessage.model");
 const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 function validSignature(body, header) {
@@ -53,7 +54,7 @@ function parseEvents(batch) {
       for (const message of value.messages ?? []) add(message.id, null, actionFor(message));
       for (const event of value.statuses ?? []) {
         if (typeof event.status !== "string" || !event.status) throw new Error("Invalid status");
-        add(event.id, event.status);
+        add(event.id, event.status, () => WaMessage.applyStatus(event.id, event.status));
       }
     }
   }
