@@ -40,11 +40,14 @@ async function send({ to, template, language, body, button }) {
     // A connection failure or timeout can happen after Meta accepted the send.
     throw failure("unknown");
   }
-  if (response.status === 429) throw failure("transient");
-  if (!response.ok) {
-    throw failure(response.status >= 500 || response.status === 408 ? "unknown" : "permanent");
-  }
   const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const { status } = response;
+    const code = data?.error?.code;
+    console.error(Number.isSafeInteger(code) ? { status, code } : { status });
+    if (status === 429) throw failure("transient");
+    throw failure(status >= 500 || status === 408 ? "unknown" : "permanent");
+  }
   const providerId = data?.messages?.[0]?.id;
   if (typeof providerId !== "string" || !providerId) throw failure("unknown");
   return { providerId };
