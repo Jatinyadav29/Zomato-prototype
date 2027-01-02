@@ -19,6 +19,8 @@ const env = {
   TRUST_PROXY: readCount("TRUST_PROXY", process.env.NODE_ENV === "production" ? 1 : 0),
 
   MONGO_URI: process.env.MONGO_URI,
+  WA_VERIFY_TOKEN: process.env.WA_VERIFY_TOKEN || "",
+  WA_APP_SECRET: process.env.WA_APP_SECRET || "",
 
   // Optional. Leave empty to run without the cache.
   REDIS_URL: process.env.REDIS_URL || "",
