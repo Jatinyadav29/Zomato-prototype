@@ -48,3 +48,14 @@ export const analyticsApi = {
   cityRevenue: () => api("/analytics/platform/city-revenue"),
   monthlyTrend: () => api("/analytics/platform/monthly-trend"),
 };
+
+const whatsappSettings = "/users/me/whatsapp";
+const challenges = "/whatsapp/link-challenges";
+
+export const whatsappApi = {
+  get: ({ signal }) => api(whatsappSettings, { signal }),
+  requestCode: (phone) => api(challenges, { method: "POST", body: { phone } }),
+  confirm: (id) => api(`${challenges}/${id}/confirm`, { method: "POST" }),
+  save: (body) => api(whatsappSettings, { method: "PATCH", body }),
+  unlink: () => api(whatsappSettings, { method: "DELETE" }),
+};
