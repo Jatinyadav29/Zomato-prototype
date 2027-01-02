@@ -21,6 +21,13 @@ const env = {
   MONGO_URI: process.env.MONGO_URI,
   WA_VERIFY_TOKEN: process.env.WA_VERIFY_TOKEN || "",
   WA_APP_SECRET: process.env.WA_APP_SECRET || "",
+  WA_MODE: process.env.WA_MODE === "test" ? "test" : "mock",
+  WA_SEND_ENABLED: process.env.WA_SEND_ENABLED === "true",
+  WA_ACCESS_TOKEN: process.env.WA_ACCESS_TOKEN || "",
+  WA_PHONE_NUMBER_ID: process.env.WA_PHONE_NUMBER_ID || "",
+  WA_GRAPH_VERSION: process.env.WA_GRAPH_VERSION || "",
+  WA_ALLOWED_RECIPIENTS: (process.env.WA_ALLOWED_RECIPIENTS || "")
+    .split(",").map(phone => phone.trim()).filter(phone => /^\+[1-9]\d{1,14}$/.test(phone)),
   WA_DEMO_EMAILS: (process.env.WA_DEMO_EMAILS || "customer@foodhub.com,owner@foodhub.com")
     .split(",").map(email => email.trim().toLowerCase()).filter(Boolean),
 
