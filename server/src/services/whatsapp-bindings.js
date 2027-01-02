@@ -18,16 +18,21 @@ async function changePhone(user, phone) {
   const previous = binding.phone;
   if (previous === phone || (!phone && !previous)) return binding;
 
-  // Acquire the new number before touching the old binding. A duplicate key
-  // means another confirmation won, even across different server processes.
-  if (phone) await WaPhone.create({ _id: phone, user });
+  // A retry can reuse its own orphaned claim. A different owner cannot
+  // match the filter, so MongoDB rejects the upsert on the unique _id.
+  if (phone) {
+    await WaPhone.updateOne({ _id: phone, user }, { $setOnInsert: { user } }, { upsert: true });
+  }
   try {
     record(binding, off, "unlink");
     binding.phone = phone;
     binding.verifiedAt = phone ? new Date() : null;
     await binding.save();
   } catch (error) {
-    if (phone) await WaPhone.deleteOne({ _id: phone, user });
+    // A lost acknowledgement can look like a failed save after it committed.
+    if (phone && !await WaBinding.exists({ user, phone })) {
+      await WaPhone.deleteOne({ _id: phone, user });
+    }
     throw error;
   }
   if (previous) await WaPhone.deleteOne({ _id: previous, user });
