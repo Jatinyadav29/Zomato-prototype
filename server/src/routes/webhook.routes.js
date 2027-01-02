@@ -1,6 +1,6 @@
 const express = require("express");
 const env = require("../config/env");
-const { verify } = require("../controllers/webhook.controller");
+const { verify, receive } = require("../controllers/webhook.controller");
 
 const router = express.Router();
 
@@ -10,6 +10,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/", verify);
+router.post("/", express.raw({ type: () => true, inflate: false }), receive);
 router.all("/", (req, res) => res.sendStatus(405));
 
 module.exports = router;
