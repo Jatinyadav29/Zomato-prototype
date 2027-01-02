@@ -16,6 +16,20 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const statuses = ["placed", "preparing", "delivered", "cancelled"];
+const eventSchema = new mongoose.Schema({
+  type: { type: String, enum: statuses, required: true },
+  state: {
+    type: String,
+    enum: ["pending", "sending", "sent", "suppressed", "failed", "uncertain"],
+    default: "pending",
+  },
+  attempts: { type: Number, default: 0 },
+  createdAt: { type: Date, default: () => new Date() },
+  nextAttemptAt: { type: Date, default: () => new Date() },
+  leaseUntil: Date,
+});
+
 const orderSchema = new mongoose.Schema(
   {
     customer: {
@@ -39,9 +53,10 @@ const orderSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true, min: 0 },
     status: {
       type: String,
-      enum: ["placed", "preparing", "delivered", "cancelled"],
+      enum: statuses,
       default: "placed",
     },
+    events: { type: [eventSchema], default: undefined, select: false },
     cancelledBy: { type: String, enum: ["customer", "owner"] },
     cancelReason: {
       type: String,
@@ -54,7 +69,11 @@ const orderSchema = new mongoose.Schema(
       default: "cod",
     },
   },
-  { timestamps: { createdAt: true, updatedAt: false } },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    // create() returns the inserted document without applying query projections.
+    toJSON: { transform(doc, result) { delete result.events; } },
+  },
 );
 
 const orderModel = mongoose.model("Order", orderSchema);

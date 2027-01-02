@@ -90,6 +90,7 @@ async function createOrder(req, res) {
     totalAmount,
     paymentMethod,
     status: "placed",
+    events: [{ type: "placed" }],
   });
 
   await clearOrderCache(restaurant._id);
@@ -135,12 +136,15 @@ async function cancelOrder(req, res) {
   const filter = { _id: req.params.id, customer: req.user.id };
   const updated = await Order.findOneAndUpdate(
     { ...filter, status: "placed" },
-    { $set: {
-      status: "cancelled",
-      cancelledBy: "customer",
-      cancelReason: reason,
-      cancelledAt: new Date(),
-    } },
+    {
+      $set: {
+        status: "cancelled",
+        cancelledBy: "customer",
+        cancelReason: reason,
+        cancelledAt: new Date(),
+      },
+      $push: { events: { type: "cancelled" } },
+    },
     { returnDocument: "after" },
   );
   if (updated) {
@@ -214,7 +218,7 @@ async function updateOrderStatus(req, res) {
   }
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
-    { $set: changes },
+    { $set: changes, $push: { events: { type: status } } },
     { returnDocument: "after" },
   );
   if (!updated) {
