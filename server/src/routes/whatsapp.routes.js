@@ -12,6 +12,18 @@ function configured(req, res, next) {
   next();
 }
 
-router.post(challenges, configured, customer, controller.create);
+router.post(challenges, configured, customer, controller.eligible, controller.create);
+
+router.post(challenges + "/:id/confirm", configured, customer, controller.eligible, controller.confirm);
+router.route("/users/me/whatsapp")
+  .get(customer, controller.get)
+  .patch(customer, controller.patch)
+  .delete(customer, controller.unlink);
+
+// Driver errors can include the number or the document being written.
+router.use((err, req, res, next) => {
+  if (err.code === 11000 || err.name === "VersionError") return res.sendStatus(409);
+  res.sendStatus(500);
+});
 
 module.exports = router;
