@@ -3,6 +3,7 @@ const app = require("./app");
 const connectDB = require("./config/db");
 const mongoose = require("mongoose");
 const redis = require("./config/redis");
+const { processDueEvents } = require("./services/whatsapp-dispatcher");
 
 // A bug that escapes Express should be logged, then let the host restart us.
 process.on("unhandledRejection", (err) => {
@@ -14,6 +15,20 @@ process.on("uncaughtException", (err) => {
 });
 
 const PORT = env.PORT;
+
+function startWhatsAppPoller() {
+  let running;
+  const timer = setInterval(() => {
+    if (running) return;
+    running = processDueEvents()
+      .catch(() => console.error("WhatsApp dispatch cycle failed"))
+      .finally(() => { running = null; });
+  }, 5000);
+  return () => {
+    clearInterval(timer);
+    return running;
+  };
+}
 
 async function startServer() {
   const secretProblems = env.checkAuthSecrets();
@@ -31,12 +46,15 @@ async function startServer() {
     const server = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT} (${env.NODE_ENV})`);
     });
+    const stopPoller = startWhatsAppPoller();
 
     // Render sends SIGTERM on every deploy/restart: finish in-flight requests,
     // then close MongoDB and Redis cleanly instead of dropping connections.
     const shutdown = (signal) => {
       console.log(`${signal} received, shutting down`);
+      const pendingCycle = stopPoller();
       server.close(async () => {
+        await pendingCycle;
         await mongoose.connection.close().catch(() => {});
         if (redis) await redis.quit().catch(() => {});
         process.exit(0);
