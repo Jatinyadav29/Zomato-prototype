@@ -21,6 +21,8 @@ const env = {
   MONGO_URI: process.env.MONGO_URI,
   WA_VERIFY_TOKEN: process.env.WA_VERIFY_TOKEN || "",
   WA_APP_SECRET: process.env.WA_APP_SECRET || "",
+  WA_DEMO_EMAILS: (process.env.WA_DEMO_EMAILS || "customer@foodhub.com,owner@foodhub.com")
+    .split(",").map(email => email.trim().toLowerCase()).filter(Boolean),
 
   // Optional. Leave empty to run without the cache.
   REDIS_URL: process.env.REDIS_URL || "",

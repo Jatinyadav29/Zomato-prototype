@@ -58,6 +58,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api", require("./routes/whatsapp.routes"));
 
 // Must come BEFORE restaurantRoutes, otherwise /api/restaurants/search
 // would be caught by /api/restaurants/:id with id = "search".
