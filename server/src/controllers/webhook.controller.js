@@ -1,3 +1,4 @@
+const { problem, unexpected } = require("../services/whatsapp-errors");
 const { createHash, createHmac, timingSafeEqual } = require("node:crypto");
 const env = require("../config/env");
 
@@ -10,7 +11,7 @@ function verify(req, res) {
   const { "hub.mode": mode, "hub.verify_token": token, "hub.challenge": challenge } = req.query;
   if (mode !== "subscribe" || typeof token !== "string" || typeof challenge !== "string" ||
       !timingSafeEqual(digest(token), digest(env.WA_VERIFY_TOKEN))) {
-    return res.sendStatus(403);
+    return problem(res, 403, "WhatsApp webhook verification failed.");
   }
   res.type("text/plain").send(challenge);
 }
@@ -88,12 +89,12 @@ async function processEvent({ record, process }) {
 }
 
 async function receive(req, res) {
-  if (!validSignature(req.body, req.get("X-Hub-Signature-256"))) return res.sendStatus(401);
+  if (!validSignature(req.body, req.get("X-Hub-Signature-256"))) return problem(res, 401, "Missing or invalid WhatsApp webhook signature.");
   let events;
   try {
     events = parseEvents(JSON.parse(req.body.toString("utf8")));
   } catch {
-    return res.sendStatus(400);
+    return problem(res, 400, "Invalid WhatsApp webhook payload.");
   }
 
   try {
@@ -110,8 +111,8 @@ async function receive(req, res) {
       }
     }
     if (writes.length) await WaInbound.bulkWrite(writes);
-  } catch {
-    return res.sendStatus(500);
+  } catch (error) {
+    return unexpected(res, error);
   }
   res.sendStatus(200);
 }

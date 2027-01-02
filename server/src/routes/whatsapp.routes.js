@@ -1,3 +1,4 @@
+const { problem, unexpected } = require("../services/whatsapp-errors");
 const express = require("express");
 const env = require("../config/env");
 const { authUser, authorize } = require("../middlewares/auth.middleware");
@@ -8,7 +9,7 @@ const challenges = "/whatsapp/link-challenges";
 const customer = [authUser, authorize("customer")];
 
 function configured(req, res, next) {
-  if (!env.WA_APP_SECRET) return res.sendStatus(503);
+  if (!env.WA_APP_SECRET) return problem(res, 503, "WhatsApp linking is currently unavailable.");
   next();
 }
 
@@ -20,10 +21,16 @@ router.route("/users/me/whatsapp")
   .patch(customer, controller.patch)
   .delete(customer, controller.unlink);
 
+router.use(["/whatsapp", "/users/me/whatsapp"], (req, res) =>
+  problem(res, 404, "WhatsApp route not found."));
+
 // Driver errors can include the number or the document being written.
 router.use((err, req, res, next) => {
-  if (err.code === 11000 || err.name === "VersionError") return res.sendStatus(409);
-  res.sendStatus(500);
+  if (err.code === 11000) return problem(res, 409, "This number is already linked.");
+  if (err.name === "VersionError") {
+    return problem(res, 409, "WhatsApp settings changed. Refresh and try again.");
+  }
+  return unexpected(res, err);
 });
 
 module.exports = router;
