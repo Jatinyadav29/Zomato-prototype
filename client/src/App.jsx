@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Restaurant from "./pages/Restaurant";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
+import WhatsAppSettings from "./pages/WhatsAppSettings";
 import OrderDetail from "./pages/OrderDetail";
 import { Login, Register } from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="r/:id" element={<Restaurant />} />
         <Route path="checkout" element={<Checkout />} />
+        <Route path="account/whatsapp" element={<RequireRole role="customer"><WhatsAppSettings /></RequireRole>} />
         <Route path="orders" element={<RequireRole role="customer"><Orders /></RequireRole>} />
         <Route path="orders/:id" element={<RequireRole role="customer"><OrderDetail /></RequireRole>} />
         <Route path="orders/:id/cancel" element={<RequireRole role="customer"><OrderDetail cancelPage /></RequireRole>} />
